@@ -222,6 +222,8 @@
         animation: letter-reveal .38s var(--reveal-delay, 0ms) ease both;
       }
 
+      .word-tile.is-restored { animation: none; }
+
       [data-result="exact"] { background: var(--letter-exact); color: #163519; }
       [data-result="present"] { background: var(--letter-present); color: #462629; }
       [data-result="absent"] { background: var(--letter-absent); color: #fffafc; }
@@ -1223,7 +1225,7 @@
         const wordGame = puzzle.querySelector('.word-game');
         const cooldown = puzzle.querySelector('.word-cooldown');
         const countdown = cooldown.querySelector('time');
-        const cooldownKey = 'showcase.wordle.cooldownUntil';
+        const roundKey = 'showcase.wordle.round.v1';
         const cooldownDuration = 5 * 60 * 1000;
         let cooldownUntil = 0;
         let cooldownTimer;
@@ -1234,6 +1236,7 @@
         const resultLabels = { exact: 'správne miesto', present: 'iné miesto', absent: 'mimo slova' };
         const resultRank = { absent: 1, present: 2, exact: 3 };
         const keys = new Map();
+        let submittedGuesses = [];
         let attempt = 0;
         let guess = '';
         let finished = false;
@@ -1275,19 +1278,11 @@
         });
 
         function refreshCooldown() {
-          try {
-            const saved = Number(localStorage.getItem(cooldownKey));
-            if (Number.isFinite(saved)) cooldownUntil = Math.max(cooldownUntil, saved);
-          } catch {
-            // The current tab still enforces the timer if browser storage is disabled.
-          }
-
           const remaining = Math.max(0, Math.ceil((cooldownUntil - Date.now()) / 1000));
           const isLocked = remaining > 0;
           if (isLocked !== locked) {
             locked = isLocked;
             cooldown.hidden = !locked;
-            keys.forEach(key => { key.disabled = locked; });
             action.disabled = locked;
 
             if (locked) {
@@ -1295,7 +1290,7 @@
               cooldownTimer = window.setInterval(refreshCooldown, 250);
             } else {
               window.clearInterval(cooldownTimer);
-              status.textContent = 'Môžete skúsiť ďalšie slovo.';
+              status.textContent = 'Môžete spustiť nový pokus.';
             }
           }
 
@@ -1308,18 +1303,37 @@
           return locked;
         }
 
-        function beginCooldown() {
-          cooldownUntil = Date.now() + cooldownDuration;
+        function loadRound() {
           try {
-            localStorage.setItem(cooldownKey, String(cooldownUntil));
+            const saved = JSON.parse(localStorage.getItem(roundKey));
+            if (!Array.isArray(saved?.guesses) || saved.guesses.length > attemptLimit ||
+                !saved.guesses.every(word => allowedGuesses.has(word) && word !== solution)) {
+              return { guesses: [], until: 0 };
+            }
+
+            return {
+              guesses: saved.guesses,
+              until: saved.guesses.length === attemptLimit && Number.isFinite(saved.until) ? saved.until : 0,
+            };
           } catch {
-            // Keep the in-memory deadline for this visit.
+            return { guesses: [], until: 0 };
           }
-          refreshCooldown();
         }
 
-        function syncCooldown(event) {
-          if (event.key === cooldownKey) refreshCooldown();
+        function saveRound() {
+          try {
+            if (submittedGuesses.length) {
+              localStorage.setItem(roundKey, JSON.stringify({ guesses: submittedGuesses, until: cooldownUntil }));
+            } else {
+              localStorage.removeItem(roundKey);
+            }
+          } catch {
+            // Keep the round usable in this tab when browser storage is disabled.
+          }
+        }
+
+        function syncRound(event) {
+          if (event.key === roundKey) restoreRound(loadRound());
         }
 
         function paintActiveRow() {
@@ -1334,8 +1348,8 @@
           });
         }
 
-        function scoreGuess() {
-          const guessLetters = [...guess];
+        function scoreGuess(word) {
+          const guessLetters = [...word];
           const unusedLetters = [...solution];
           const results = guessLetters.map((letter, index) => {
             if (letter !== solution[index]) return 'absent';
@@ -1374,33 +1388,25 @@
 
           if (guess !== solution && !allowedGuesses.has(guess)) {
             rejectAttempt('Slovo nie je v slovníku.');
-            beginCooldown();
             return;
           }
 
 
           tiles.forEach(tile => tile.classList.remove('is-rejected'));
-          const results = scoreGuess();
-
-          results.forEach((result, index) => {
-            const tile = tiles[attempt * solution.length + index];
-            const key = keys.get(guess[index]);
-            const previousRank = resultRank[key.dataset.result] ?? 0;
-
-            tile.dataset.result = result;
-            tile.classList.remove('is-filled');
-            tile.style.setProperty('--reveal-delay', (index * 45) + 'ms');
-            if (resultRank[result] > previousRank) key.dataset.result = result;
-            key.setAttribute('aria-label', guess[index] + ', ' + resultLabels[key.dataset.result]);
-          });
-
-          attempt += 1;
-          const solved = guess === solution;
-          if (!solved) beginCooldown();
-          const feedback = results.map((result, index) => guess[index] + ', ' + resultLabels[result]).join('. ');
-          finished = solved || attempt === attemptLimit;
+          const word = guess;
+          const results = paintResult(word, attempt, true);
           guess = '';
+          attempt += 1;
+          const solved = word === solution;
+          const feedback = results.map((result, index) => word[index] + ', ' + resultLabels[result]).join('. ');
+          finished = solved || attempt === attemptLimit;
           paintActiveRow();
+
+          if (!solved) {
+            submittedGuesses.push(word);
+            if (finished) cooldownUntil = Date.now() + cooldownDuration;
+            saveRound();
+          }
 
           if (!finished) {
             status.textContent = feedback;
@@ -1408,6 +1414,9 @@
           }
 
           if (solved) {
+            window.removeEventListener('storage', syncRound);
+            submittedGuesses = [];
+            saveRound();
             status.textContent = 'Správne!';
             wordGame.classList.add('is-solved');
             puzzle.append(document.getElementById('wendy-prints').content.cloneNode(true));
@@ -1415,7 +1424,6 @@
             action.textContent = 'Pokračovať';
             action.onclick = () => {
               document.removeEventListener('keydown', onKeyDown);
-              window.removeEventListener('storage', syncCooldown);
               window.clearInterval(cooldownTimer);
               startConnections(puzzle);
             };
@@ -1427,35 +1435,71 @@
               action.focus({ preventScroll: true });
             }, reducedMotion ? 0 : 1080);
           } else {
-            status.textContent = 'Skúste to znova.';
-            action.textContent = 'Nový pokus';
-            action.hidden = false;
-            action.onclick = resetPuzzle;
-            action.focus();
+            showNewRoundButton();
           }
         }
 
-        function resetPuzzle() {
-          if (refreshCooldown()) return;
-          attempt = 0;
+        function paintResult(word, row, animate = false) {
+          const results = scoreGuess(word);
+
+          results.forEach((result, index) => {
+            const tile = tiles[row * solution.length + index];
+            const letter = word[index];
+            const key = keys.get(letter);
+            const previousRank = resultRank[key.dataset.result] ?? 0;
+            tile.textContent = letter;
+            tile.dataset.result = result;
+            tile.classList.remove('is-filled');
+            tile.classList.toggle('is-restored', !animate);
+            tile.style.setProperty('--reveal-delay', (index * 45) + 'ms');
+            if (resultRank[result] > previousRank) key.dataset.result = result;
+            key.setAttribute('aria-label', letter + ', ' + resultLabels[key.dataset.result]);
+          });
+
+          return results;
+        }
+
+        function showNewRoundButton() {
+          action.textContent = 'Nový pokus';
+          action.hidden = false;
+          action.onclick = resetPuzzle;
+          keys.forEach(key => { key.disabled = true; });
+          refreshCooldown();
+        }
+
+        function restoreRound(saved) {
+          submittedGuesses = saved.guesses;
+          attempt = submittedGuesses.length;
           guess = '';
-          finished = false;
+          finished = attempt === attemptLimit;
+          cooldownUntil = saved.until;
           action.hidden = true;
           status.textContent = '';
 
-          tiles.forEach((tile) => {
+          tiles.forEach(tile => {
             tile.textContent = '';
-            tile.classList.remove('is-filled', 'is-rejected');
+            tile.classList.remove('is-filled', 'is-rejected', 'is-restored');
             tile.removeAttribute('data-result');
           });
 
-          keys.forEach((key) => {
+          keys.forEach(key => {
+            key.disabled = false;
             if (!key.hasAttribute('data-result')) return;
             key.removeAttribute('data-result');
             key.removeAttribute('aria-label');
           });
 
+          submittedGuesses.forEach((word, row) => paintResult(word, row));
           paintActiveRow();
+
+          if (finished) showNewRoundButton();
+          else refreshCooldown();
+        }
+
+        function resetPuzzle() {
+          if (refreshCooldown()) return;
+          restoreRound({ guesses: [], until: 0 });
+          saveRound();
           board.focus();
         }
 
@@ -1499,9 +1543,8 @@
 
         panel.replaceWith(puzzle);
         document.addEventListener('keydown', onKeyDown);
-        window.addEventListener('storage', syncCooldown);
-        refreshCooldown();
-        paintActiveRow();
+        window.addEventListener('storage', syncRound);
+        restoreRound(loadRound());
         board.focus();
       }
 
