@@ -156,6 +156,157 @@
         .pin-form, .pin-flower, .pin-entry.is-invalid .pin-boxes { animation: none; }
         .pin-box, .pin-box::before { transition: none; }
       }
+      .visually-hidden { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
+
+      .word-panel {
+        --tile-size: clamp(42px, 8.5svh, 66px);
+        --letter-exact: #2e644e;
+        --letter-present: #f0c77d;
+        --letter-absent: #594254;
+        width: 100%;
+        margin: 0;
+        grid-template-columns: minmax(0, 1fr);
+        align-items: center;
+        padding: 28px 12px;
+      }
+
+      .word-game {
+        position: relative;
+        z-index: 1;
+        display: grid;
+        width: min(100%, 400px);
+        justify-items: center;
+        animation: pin-enter .6s cubic-bezier(.2, .75, .3, 1) both;
+      }
+
+      .word-board {
+        display: grid;
+        grid-template-columns: repeat(5, var(--tile-size));
+        gap: clamp(4px, 1svh, 8px);
+      }
+
+      .word-board:focus { outline: none; }
+
+      .word-tile {
+        display: grid;
+        aspect-ratio: 1;
+        place-items: center;
+        border: 1px solid #fff5fa87;
+        border-radius: 9px;
+        background: #fce1ed30;
+        color: #fffafc;
+        font-size: calc(var(--tile-size) * .46);
+        font-weight: 600;
+        line-height: 1;
+      }
+
+      .word-tile.is-active {
+        border-color: #fff2f8;
+        background: #fff8fa;
+        color: #672844;
+      }
+
+      .word-tile.is-filled { animation: letter-pop .16s ease both; }
+
+      .word-tile[data-result] {
+        border-color: transparent;
+        animation: letter-reveal .38s var(--reveal-delay, 0ms) ease both;
+      }
+
+      [data-result="exact"] { background: var(--letter-exact); color: #fffafc; }
+      [data-result="present"] { background: var(--letter-present); color: #462629; }
+      [data-result="absent"] { background: var(--letter-absent); color: #fffafc; }
+
+      .word-keyboard { display: none; }
+
+      .word-status {
+        margin-top: 12px;
+        color: #fffafc;
+        font-size: 14px;
+        text-align: center;
+      }
+
+      .word-status:empty { margin-top: 0; }
+
+      .word-action {
+        margin-top: 12px;
+        padding: 10px 20px;
+        border: 0;
+        border-radius: 8px;
+        background: #fff8fa;
+        color: #672844;
+        font: inherit;
+        cursor: pointer;
+      }
+
+      .word-action:focus-visible, .word-key:focus-visible {
+        outline: 2px solid #fff;
+        outline-offset: 3px;
+      }
+
+      .word-panel .pin-flower {
+        right: clamp(-80px, 1vw, 20px);
+        bottom: clamp(-130px, -12svh, -40px);
+        left: auto;
+        width: clamp(170px, 30vw, 370px);
+        translate: none;
+        opacity: .7;
+        animation: none;
+      }
+
+      @keyframes letter-pop {
+        50% { scale: 1.08; }
+      }
+
+      @keyframes letter-reveal {
+        from { transform: rotateX(90deg); }
+        to { transform: rotateX(0); }
+      }
+
+      @media (pointer: coarse), (max-width: 700px) and (hover: none) {
+        .word-panel {
+          --tile-size: clamp(38px, 7.4svh, 57px);
+          padding-block: 20px;
+        }
+
+        .word-keyboard {
+          display: grid;
+          width: 100%;
+          gap: 5px;
+          margin-top: 18px;
+        }
+
+        .word-keyboard-row {
+          display: flex;
+          justify-content: center;
+          gap: 4px;
+        }
+
+        .word-key {
+          flex: 1 1 0;
+          min-width: 0;
+          min-height: 44px;
+          padding: 0;
+          border: 0;
+          border-radius: 6px;
+          background: #fbe0eb;
+          color: #58213c;
+          font: 600 14px/1 "DM Sans", Arial, sans-serif;
+          touch-action: manipulation;
+        }
+
+        .word-key[data-result="exact"] { background: var(--letter-exact); color: #fffafc; }
+        .word-key[data-result="present"] { background: var(--letter-present); color: #462629; }
+        .word-key[data-result="absent"] { background: var(--letter-absent); color: #fffafc; }
+
+        .word-key.is-wide { flex-grow: 1.65; font-size: 12px; }
+
+        .word-panel .pin-flower { opacity: .45; }
+      }
+
+      @media (prefers-reduced-motion: reduce) {
+        .word-game, .word-tile.is-filled, .word-tile[data-result] { animation: none; }
+      }
     </style>
   </head>
   <body>
@@ -176,6 +327,18 @@
       <img class="pin-flower" src="./pin-magnolia.webp" alt="" />
     </div>
 
+    <template id="word-puzzle">
+      <main class="pin-panel word-panel">
+        <div class="word-game">
+          <div class="word-board" tabindex="-1" role="group" aria-label="Hádanka. Uhádnite päťpísmenové slovo na šesť pokusov. Enter potvrdí tip."></div>
+          <div class="word-keyboard" role="group" aria-label="Klávesnica"></div>
+          <p class="word-status" role="status"></p>
+          <button class="word-action" type="button" hidden></button>
+        </div>
+        <img class="pin-flower" src="./pin-magnolia.webp" alt="" />
+      </main>
+    </template>
+
     <template id="unlocked-content">
       <main>
         <header><h1>Jakub Chyžnaj</h1><a class="cv-button" href="./CVcko.pdf" target="_blank" rel="noopener noreferrer">View CV</a></header>
@@ -188,14 +351,221 @@
     </template>
 
     <script>
-      const accessPin = '1234';
+      const accessPin = '1802';
       const panel = document.getElementById('pin-panel');
       const form = document.getElementById('pin-form');
       const input = document.getElementById('pin');
       const entry = document.getElementById('pin-entry');
       const error = document.getElementById('pin-error');
       const content = document.getElementById('unlocked-content');
+      const puzzleTemplate = document.getElementById('word-puzzle');
       const boxes = Array.from(entry.querySelectorAll('.pin-box'));
+
+      function startPuzzle() {
+        const solution = 'WENDY';
+        const attemptLimit = 6;
+        const puzzle = puzzleTemplate.content.firstElementChild.cloneNode(true);
+        const board = puzzle.querySelector('.word-board');
+        const keyboard = puzzle.querySelector('.word-keyboard');
+        const status = puzzle.querySelector('.word-status');
+        const action = puzzle.querySelector('.word-action');
+        const resultLabels = { exact: 'správne miesto', present: 'iné miesto', absent: 'mimo slova' };
+        const resultRank = { absent: 1, present: 2, exact: 3 };
+        const keys = new Map();
+        let attempt = 0;
+        let guess = '';
+        let finished = false;
+
+        const tiles = Array.from({ length: attemptLimit * solution.length }, () => {
+          const tile = document.createElement('span');
+          tile.className = 'word-tile';
+          tile.setAttribute('aria-hidden', 'true');
+          board.append(tile);
+          return tile;
+        });
+
+        const keyboardRows = [
+          [...'QWERTYUIOP'],
+          [...'ASDFGHJKL'],
+          ['Enter', ...'ZXCVBNM', 'Backspace'],
+        ];
+
+        keyboardRows.forEach((letters) => {
+          const row = document.createElement('div');
+          row.className = 'word-keyboard-row';
+
+          letters.forEach((key) => {
+            const button = document.createElement('button');
+            button.type = 'button';
+            button.className = 'word-key';
+            button.dataset.key = key;
+            button.textContent = key === 'Backspace' ? '⌫' : key;
+            button.classList.toggle('is-wide', key.length > 1);
+
+            if (key === 'Backspace') button.setAttribute('aria-label', 'Vymazať písmeno');
+            if (key === 'Enter') button.setAttribute('aria-label', 'Potvrdiť slovo');
+
+            row.append(button);
+            keys.set(key, button);
+          });
+
+          keyboard.append(row);
+        });
+
+        function paintActiveRow() {
+          tiles.forEach((tile, index) => {
+            const active = !finished && Math.floor(index / solution.length) === attempt;
+            tile.classList.toggle('is-active', active);
+            if (!active) return;
+
+            const letter = guess[index % solution.length] ?? '';
+            tile.textContent = letter;
+            tile.classList.toggle('is-filled', Boolean(letter));
+          });
+        }
+
+        function scoreGuess() {
+          const guessLetters = [...guess];
+          const unusedLetters = [...solution];
+          const results = guessLetters.map((letter, index) => {
+            if (letter !== solution[index]) return 'absent';
+
+            unusedLetters[index] = '';
+            return 'exact';
+          });
+
+          guessLetters.forEach((letter, index) => {
+            if (results[index] === 'exact') return;
+
+            const availableIndex = unusedLetters.indexOf(letter);
+
+            if (availableIndex !== -1) {
+              results[index] = 'present';
+              unusedLetters[availableIndex] = '';
+            }
+          });
+
+          return results;
+        }
+
+        function submitGuess() {
+          if (guess.length !== solution.length) {
+            status.textContent = 'Zadajte päť písmen.';
+            return;
+          }
+
+          const results = scoreGuess();
+
+          results.forEach((result, index) => {
+            const tile = tiles[attempt * solution.length + index];
+            const key = keys.get(guess[index]);
+            const previousRank = resultRank[key.dataset.result] ?? 0;
+
+            tile.dataset.result = result;
+            tile.classList.remove('is-filled');
+            tile.style.setProperty('--reveal-delay', (index * 45) + 'ms');
+            if (resultRank[result] > previousRank) key.dataset.result = result;
+            key.setAttribute('aria-label', guess[index] + ', ' + resultLabels[key.dataset.result]);
+          });
+
+          attempt += 1;
+          const solved = guess === solution;
+          const feedback = results.map((result, index) => guess[index] + ', ' + resultLabels[result]).join('. ');
+          finished = solved || attempt === attemptLimit;
+          guess = '';
+          paintActiveRow();
+
+          if (!finished) {
+            status.textContent = feedback;
+            status.classList.add('visually-hidden');
+            return;
+          }
+
+          status.classList.remove('visually-hidden');
+          status.textContent = solved ? 'Správne!' : 'Skúste to znova.';
+          action.textContent = solved ? 'Pokračovať' : 'Nový pokus';
+          action.hidden = false;
+          action.focus();
+
+          if (solved) {
+            action.onclick = () => {
+              document.removeEventListener('keydown', onKeyDown);
+              puzzle.replaceWith(content.content.cloneNode(true));
+              const heading = document.querySelector('main h1');
+              heading.tabIndex = -1;
+              heading.focus();
+            };
+          } else {
+            action.onclick = resetPuzzle;
+          }
+        }
+
+        function resetPuzzle() {
+          attempt = 0;
+          guess = '';
+          finished = false;
+          action.hidden = true;
+          status.textContent = '';
+
+          tiles.forEach((tile) => {
+            tile.textContent = '';
+            tile.classList.remove('is-filled');
+            tile.removeAttribute('data-result');
+          });
+
+          keys.forEach((key) => {
+            if (!key.hasAttribute('data-result')) return;
+            key.removeAttribute('data-result');
+            key.removeAttribute('aria-label');
+          });
+
+          paintActiveRow();
+          board.focus();
+        }
+
+        function handleKey(key) {
+          if (finished) return;
+
+          if (key === 'Enter') {
+            status.classList.remove('visually-hidden');
+            submitGuess();
+            return;
+          }
+
+          if (key === 'Backspace') {
+            guess = guess.slice(0, -1);
+          } else if (/^[A-Z]$/.test(key) && guess.length < solution.length) {
+            guess += key;
+          } else {
+            return;
+          }
+
+          status.textContent = '';
+          paintActiveRow();
+        }
+
+        function onKeyDown(event) {
+          if (finished || event.altKey || event.ctrlKey || event.metaKey || event.isComposing) return;
+          if (event.key === 'Enter' && event.target instanceof HTMLButtonElement) return;
+
+          const key = event.key.length === 1 ? event.key.toUpperCase() : event.key;
+
+          if (key === 'Enter' || key === 'Backspace' || /^[A-Z]$/.test(key)) {
+            event.preventDefault();
+            handleKey(key);
+          }
+        }
+
+        keyboard.addEventListener('click', (event) => {
+          const key = event.target.closest('button[data-key]');
+          if (key) handleKey(key.dataset.key);
+        });
+
+        panel.replaceWith(puzzle);
+        document.addEventListener('keydown', onKeyDown);
+        paintActiveRow();
+        board.focus();
+      }
 
       function updateBoxes() {
         const digitsEntered = input.value.length;
@@ -235,10 +605,7 @@
           return;
         }
 
-        panel.replaceWith(content.content.cloneNode(true));
-        const heading = document.querySelector('main h1');
-        heading.tabIndex = -1;
-        heading.focus();
+        startPuzzle();
       });
     </script>
   </body>
