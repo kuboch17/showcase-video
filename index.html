@@ -3,7 +3,7 @@
   <head>
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1" />
-    <meta name="theme-color" content="#101110" />
+    <meta name="theme-color" content="#a33563" />
     <title>Jakub Chyžnaj — Motivačné video</title>
     <link rel="preconnect" href="https://fonts.googleapis.com" />
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
@@ -23,29 +23,157 @@
       .cv-button:hover { background: #e7e9e4; border-color: #e7e9e4; }
       .cv-button:focus-visible { outline: 2px solid #dfd69d; outline-offset: 4px; }
       @media (max-width: 520px) { main { width: calc(100% - 24px); padding: 22px 0; } header { gap: 12px; } p { margin-top: 7px; } video { height: 76svh; } }
-      .pin-panel { display: grid; min-height: 100svh; place-items: center; padding: 24px; }
-      .pin-form { width: min(100%, 340px); padding: 28px; border: 1px solid #393c36; border-radius: 16px; background: #1b1d19; }
-      .pin-form h1 { margin-bottom: 24px; font-size: 26px; }
-      .pin-form label { display: block; margin-bottom: 8px; font-size: 14px; }
-      .pin-form input, .pin-form button { width: 100%; min-height: 48px; border-radius: 8px; font: inherit; }
-      .pin-form input { padding: 8px 12px; border: 1px solid #666b60; background: #101110; color: #f3f3ef; font-size: 20px; letter-spacing: .25em; }
-      .pin-form input[aria-invalid="true"] { border-color: #ffaba2; }
-      .pin-form button { margin-top: 16px; border: 0; background: #fff; color: #101110; font-weight: 600; cursor: pointer; }
-      .pin-form button:hover { background: #e7e9e4; }
-      .pin-form :focus-visible { outline: 2px solid #dfd69d; outline-offset: 3px; }
-      .pin-error { color: #ffaba2; }
-      .pin-error:not(:empty) { margin-top: 10px; }
+      .pin-panel {
+        position: relative;
+        display: grid;
+        min-height: 100svh;
+        isolation: isolate;
+        overflow: hidden;
+        place-items: center;
+        padding: 24px 20px clamp(90px, 17svh, 170px);
+        background: radial-gradient(ellipse at 50% 28%, #ba4b77, transparent 64%), linear-gradient(155deg, #a33563, #8d2856);
+        color: #fffafc;
+      }
+
+      .pin-form {
+        position: relative;
+        z-index: 1;
+        width: min(100%, 340px);
+        text-align: center;
+        animation: pin-enter .6s cubic-bezier(.2, .75, .3, 1) both;
+      }
+
+      .pin-form h1 {
+        margin: 0 0 22px;
+        font-family: Georgia, serif;
+        font-size: clamp(32px, 7vw, 48px);
+        font-weight: 400;
+        letter-spacing: -.055em;
+        line-height: 1.1;
+      }
+
+      .pin-entry {
+        position: relative;
+        max-width: 324px;
+        margin-inline: auto;
+      }
+
+      .pin-boxes {
+        display: grid;
+        grid-template-columns: repeat(4, minmax(0, 1fr));
+        gap: clamp(8px, 3vw, 13px);
+      }
+
+      .pin-box {
+        display: grid;
+        aspect-ratio: 1 / 1.12;
+        place-items: center;
+        border: 1px solid #fff8f8;
+        border-radius: 12px;
+        background: #fff8fa;
+        color: #672844;
+        box-shadow: 0 6px 18px #56122d24;
+        transition: background .2s, box-shadow .2s, transform .2s;
+      }
+
+      .pin-box::before {
+        content: "";
+        width: 10px;
+        height: 10px;
+        border: 1px solid #b8859a;
+        border-radius: 50%;
+        transition: background .18s, border-color .18s, scale .18s;
+      }
+
+      .pin-box.is-filled::before {
+        scale: 1.2;
+        border-color: currentColor;
+        background: currentColor;
+      }
+
+      .pin-entry:focus-within .pin-box.is-current {
+        transform: translateY(-3px);
+        background: #fff;
+        box-shadow: 0 0 0 2px #922958, 0 0 0 4px #ffe4ef, 0 8px 20px #56122d30;
+      }
+
+      .pin-input {
+        position: absolute;
+        z-index: 1;
+        inset: 0;
+        width: 100%;
+        height: 100%;
+        margin: 0;
+        border: 0;
+        border-radius: 12px;
+        opacity: 0;
+        font-size: 16px;
+      }
+
+      .pin-error {
+        position: absolute;
+        inset: 100% 0 auto;
+        margin: 14px 0 0;
+        color: #fffafc;
+        font-size: 14px;
+      }
+
+      .pin-entry.is-invalid .pin-boxes { animation: pin-shake .34s ease both; }
+
+      .pin-flower {
+        position: absolute;
+        bottom: clamp(-95px, -10svh, -40px);
+        left: 50%;
+        width: clamp(235px, 44vw, 420px);
+        translate: -50% 0;
+        pointer-events: none;
+        filter: drop-shadow(0 10px 24px #60133355);
+        animation: flower-enter .95s .12s cubic-bezier(.2, .75, .3, 1) both;
+      }
+
+      @keyframes pin-enter {
+        from { opacity: 0; transform: translateY(12px); }
+        to { opacity: 1; transform: translateY(0); }
+      }
+
+      @keyframes flower-enter {
+        from { opacity: 0; transform: translateY(28px) rotate(-5deg); }
+        to { opacity: 1; transform: translateY(0) rotate(0); }
+      }
+
+      @keyframes pin-shake {
+        25% { transform: translateX(-6px); }
+        55% { transform: translateX(5px); }
+        80% { transform: translateX(-3px); }
+      }
+
+      @media (max-height: 520px) {
+        .pin-panel { padding-bottom: 65px; }
+        .pin-flower { width: 180px; bottom: -72px; }
+      }
+
+      @media (prefers-reduced-motion: reduce) {
+        .pin-form, .pin-flower, .pin-entry.is-invalid .pin-boxes { animation: none; }
+        .pin-box, .pin-box::before { transition: none; }
+      }
     </style>
   </head>
   <body>
     <div class="pin-panel" id="pin-panel">
       <form class="pin-form" id="pin-form" aria-labelledby="pin-title">
-        <h1 id="pin-title">Zadaj PIN kód</h1>
-        <label for="pin">4-miestny PIN</label>
-        <input id="pin" type="password" inputmode="numeric" pattern="[0-9]{4}" maxlength="4" required aria-describedby="pin-error" />
+        <h1 id="pin-title"><label for="pin">Zadajte PIN</label></h1>
+        <div class="pin-entry" id="pin-entry">
+          <div class="pin-boxes" aria-hidden="true">
+            <span class="pin-box is-current"></span>
+            <span class="pin-box"></span>
+            <span class="pin-box"></span>
+            <span class="pin-box"></span>
+          </div>
+          <input class="pin-input" id="pin" type="password" inputmode="numeric" pattern="[0-9]{4}" maxlength="4" autocomplete="off" required aria-describedby="pin-error" />
+        </div>
         <p class="pin-error" id="pin-error" role="status"></p>
-        <button type="submit">Odomknúť</button>
       </form>
+      <img class="pin-flower" src="./pin-magnolia.webp" alt="" />
     </div>
 
     <template id="unlocked-content">
@@ -64,22 +192,46 @@
       const panel = document.getElementById('pin-panel');
       const form = document.getElementById('pin-form');
       const input = document.getElementById('pin');
+      const entry = document.getElementById('pin-entry');
       const error = document.getElementById('pin-error');
       const content = document.getElementById('unlocked-content');
+      const boxes = Array.from(entry.querySelectorAll('.pin-box'));
+
+      function updateBoxes() {
+        const digitsEntered = input.value.length;
+        const currentBox = Math.min(input.selectionStart ?? digitsEntered, boxes.length - 1);
+
+        boxes.forEach((box, index) => {
+          box.classList.toggle('is-filled', index < digitsEntered);
+          box.classList.toggle('is-current', index === currentBox);
+        });
+      }
 
       input.addEventListener('input', () => {
+        input.value = input.value.replace(/[^0-9]/g, '');
         input.removeAttribute('aria-invalid');
+        entry.classList.remove('is-invalid');
         error.textContent = '';
+        updateBoxes();
+
+        if (input.value.length === boxes.length) form.requestSubmit();
       });
+
+      input.addEventListener('select', updateBoxes);
+      input.addEventListener('keyup', updateBoxes);
+      input.addEventListener('click', updateBoxes);
+      entry.addEventListener('animationend', () => entry.classList.remove('is-invalid'));
 
       form.addEventListener('submit', (event) => {
         event.preventDefault();
 
         if (input.value !== accessPin) {
+          input.value = '';
           input.setAttribute('aria-invalid', 'true');
-          error.textContent = 'Nesprávny PIN. Skús to znova.';
+          error.textContent = 'Nesprávny PIN. Skúste znova.';
+          entry.classList.add('is-invalid');
+          updateBoxes();
           input.focus();
-          input.select();
           return;
         }
 
