@@ -23,16 +23,71 @@
       .cv-button:hover { background: #e7e9e4; border-color: #e7e9e4; }
       .cv-button:focus-visible { outline: 2px solid #dfd69d; outline-offset: 4px; }
       @media (max-width: 520px) { main { width: calc(100% - 24px); padding: 22px 0; } header { gap: 12px; } p { margin-top: 7px; } video { height: 76svh; } }
+      .pin-panel { display: grid; min-height: 100svh; place-items: center; padding: 24px; }
+      .pin-form { width: min(100%, 340px); padding: 28px; border: 1px solid #393c36; border-radius: 16px; background: #1b1d19; }
+      .pin-form h1 { margin-bottom: 24px; font-size: 26px; }
+      .pin-form label { display: block; margin-bottom: 8px; font-size: 14px; }
+      .pin-form input, .pin-form button { width: 100%; min-height: 48px; border-radius: 8px; font: inherit; }
+      .pin-form input { padding: 8px 12px; border: 1px solid #666b60; background: #101110; color: #f3f3ef; font-size: 20px; letter-spacing: .25em; }
+      .pin-form input[aria-invalid="true"] { border-color: #ffaba2; }
+      .pin-form button { margin-top: 16px; border: 0; background: #fff; color: #101110; font-weight: 600; cursor: pointer; }
+      .pin-form button:hover { background: #e7e9e4; }
+      .pin-form :focus-visible { outline: 2px solid #dfd69d; outline-offset: 3px; }
+      .pin-error { color: #ffaba2; }
+      .pin-error:not(:empty) { margin-top: 10px; }
     </style>
   </head>
   <body>
-    <main>
-      <header><h1>Jakub Chyžnaj</h1><a class="cv-button" href="./CVcko.pdf" target="_blank" rel="noopener noreferrer">View CV</a></header>
-      <video controls playsinline preload="metadata" aria-label="Motivačné video Jakuba Chyžnaja">
-        <source src="./jakub_chyznaj_motivacne_video.mp4" type="video/mp4" />
-        Váš prehliadač nepodporuje prehrávanie videa. <a href="./jakub_chyznaj_motivacne_video.mp4">Stiahnuť video</a>
-      </video>
-      <footer><a href="./jakub_chyznaj_motivacne_video.mp4" download>Stiahnuť video</a></footer>
-    </main>
+    <div class="pin-panel" id="pin-panel">
+      <form class="pin-form" id="pin-form" aria-labelledby="pin-title">
+        <h1 id="pin-title">Zadaj PIN kód</h1>
+        <label for="pin">4-miestny PIN</label>
+        <input id="pin" type="password" inputmode="numeric" pattern="[0-9]{4}" maxlength="4" required aria-describedby="pin-error" />
+        <p class="pin-error" id="pin-error" role="status"></p>
+        <button type="submit">Odomknúť</button>
+      </form>
+    </div>
+
+    <template id="unlocked-content">
+      <main>
+        <header><h1>Jakub Chyžnaj</h1><a class="cv-button" href="./CVcko.pdf" target="_blank" rel="noopener noreferrer">View CV</a></header>
+        <video controls playsinline preload="metadata" aria-label="Motivačné video Jakuba Chyžnaja">
+          <source src="./jakub_chyznaj_motivacne_video.mp4" type="video/mp4" />
+          Váš prehliadač nepodporuje prehrávanie videa. <a href="./jakub_chyznaj_motivacne_video.mp4">Stiahnuť video</a>
+        </video>
+        <footer><a href="./jakub_chyznaj_motivacne_video.mp4" download>Stiahnuť video</a></footer>
+      </main>
+    </template>
+
+    <script>
+      const accessPin = '1234';
+      const panel = document.getElementById('pin-panel');
+      const form = document.getElementById('pin-form');
+      const input = document.getElementById('pin');
+      const error = document.getElementById('pin-error');
+      const content = document.getElementById('unlocked-content');
+
+      input.addEventListener('input', () => {
+        input.removeAttribute('aria-invalid');
+        error.textContent = '';
+      });
+
+      form.addEventListener('submit', (event) => {
+        event.preventDefault();
+
+        if (input.value !== accessPin) {
+          input.setAttribute('aria-invalid', 'true');
+          error.textContent = 'Nesprávny PIN. Skús to znova.';
+          input.focus();
+          input.select();
+          return;
+        }
+
+        panel.replaceWith(content.content.cloneNode(true));
+        const heading = document.querySelector('main h1');
+        heading.tabIndex = -1;
+        heading.focus();
+      });
+    </script>
   </body>
 </html>
