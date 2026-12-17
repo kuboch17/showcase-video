@@ -160,7 +160,7 @@
 
       .word-panel {
         --tile-size: clamp(42px, 8.5svh, 66px);
-        --letter-exact: #2e644e;
+        --letter-exact: #85bf78;
         --letter-present: #f0c77d;
         --letter-absent: #594254;
         width: 100%;
@@ -177,6 +177,15 @@
         width: min(100%, 400px);
         justify-items: center;
         animation: pin-enter .6s cubic-bezier(.2, .75, .3, 1) both;
+      }
+
+      .word-logo {
+        display: block;
+        width: clamp(112px, 30vw, 178px);
+        height: auto;
+        max-height: 46px;
+        margin-bottom: clamp(12px, 2.5svh, 22px);
+        object-fit: contain;
       }
 
       .word-board {
@@ -213,7 +222,7 @@
         animation: letter-reveal .38s var(--reveal-delay, 0ms) ease both;
       }
 
-      [data-result="exact"] { background: var(--letter-exact); color: #fffafc; }
+      [data-result="exact"] { background: var(--letter-exact); color: #163519; }
       [data-result="present"] { background: var(--letter-present); color: #462629; }
       [data-result="absent"] { background: var(--letter-absent); color: #fffafc; }
 
@@ -295,7 +304,7 @@
           touch-action: manipulation;
         }
 
-        .word-key[data-result="exact"] { background: var(--letter-exact); color: #fffafc; }
+        .word-key[data-result="exact"] { background: var(--letter-exact); color: #163519; }
         .word-key[data-result="present"] { background: var(--letter-present); color: #462629; }
         .word-key[data-result="absent"] { background: var(--letter-absent); color: #fffafc; }
 
@@ -330,6 +339,7 @@
     <template id="word-puzzle">
       <main class="pin-panel word-panel">
         <div class="word-game">
+          <img class="word-logo" src="./wordle-logo.webp" alt="Wordle" />
           <div class="word-board" tabindex="-1" role="group" aria-label="Hádanka. Uhádnite päťpísmenové slovo na šesť pokusov. Enter potvrdí tip."></div>
           <div class="word-keyboard" role="group" aria-label="Klávesnica"></div>
           <p class="word-status" role="status"></p>
